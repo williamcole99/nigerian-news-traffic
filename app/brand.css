@@ -155,3 +155,12 @@
 :root[data-theme="brand"] .stream.on { color: #fff; }
 :root[data-theme="brand"] .stream.on i { background: var(--signal); box-shadow: 0 0 8px var(--signal); border-radius: 50%; }
 :root[data-theme="brand"] .loc.prov .city { color: var(--on-deep-dim); }
+
+/* login */
+:root[data-theme="brand"] .login-card { border-radius: 0; backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(255, 255, 255, 0.05); }
+:root[data-theme="brand"] .login-card h1 { font-family: var(--display); font-weight: 800; font-size: 32px; letter-spacing: 0.01em; }
+:root[data-theme="brand"] .login-sub, :root[data-theme="brand"] .login-label { font-family: var(--mono); }
+:root[data-theme="brand"] .login-pulse { background: var(--signal); box-shadow: 0 0 12px var(--signal); }
+:root[data-theme="brand"] .login-input { border-radius: 0; background: rgba(0, 0, 0, 0.35); border-color: rgba(255, 255, 255, 0.3); }
+:root[data-theme="brand"] .login-input:focus { border-color: #fff; box-shadow: none; }
+:root[data-theme="brand"] .login-btn { border-radius: 0; background: var(--signal); border-color: var(--signal); color: #fff; font-family: var(--mono); }

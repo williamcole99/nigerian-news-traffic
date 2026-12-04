@@ -181,3 +181,29 @@ body {
 .loc.prov .city { color: var(--text-2); font-style: italic; }
 .resolving { font-style: italic; opacity: 0.7; letter-spacing: 0.04em; }
 @media (prefers-reduced-motion: reduce) { .stream.on i, .tile.flash .tile-value { animation: none; } }
+
+/* login */
+.login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.login-card {
+  width: min(380px, 100%); display: grid; gap: 10px; padding: 32px;
+  background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--radius);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.login-pulse { width: 12px; height: 12px; border-radius: 50%; background: var(--human); box-shadow: 0 0 12px var(--human); }
+.login-card h1 { margin: 6px 0 0; font-size: 20px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+.login-sub { margin: 0 0 10px; color: var(--text-3); font-size: 13px; }
+.login-label { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-2); }
+.login-input {
+  width: 100%; padding: 11px 13px; font-size: 15px; color: var(--text);
+  background: rgba(0, 0, 0, 0.25); border: 1px solid var(--panel-border-strong); border-radius: var(--radius); outline: none;
+}
+.login-input:focus { border-color: var(--text); box-shadow: 0 0 0 3px var(--glow); }
+.login-error { margin: 0; color: var(--bot); font-size: 12px; font-weight: 600; }
+.login-btn {
+  margin-top: 6px; padding: 11px 13px; font: inherit; font-size: 12px; font-weight: 700;
+  letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer;
+  color: var(--bg); background: var(--text); border: 1px solid var(--text); border-radius: var(--radius);
+}
+.login-btn:hover:not(:disabled) { opacity: 0.88; }
+.login-btn:disabled { opacity: 0.6; cursor: wait; }
