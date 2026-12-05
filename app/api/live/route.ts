@@ -5,6 +5,7 @@ import { maskIp } from '@/lib/mask-ip';
 import type { LivePayload } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 // Demo data is for local development only. A client-facing deploy with no
 // PostHog credentials shows "Not connected" rather than synthetic traffic.

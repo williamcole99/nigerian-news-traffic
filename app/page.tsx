@@ -12,10 +12,10 @@ import { useLiveStream } from '@/components/useLiveStream';
 
 const POLL_MS = 5000;
 const EXTRA_WINDOW_MS = 10 * 60 * 1000; // stream events older than this are dropped
-const EMPTY_PERIOD: PeriodTotals = { views: 0, visitors: 0, clicks: 0, videos: 0, finished: 0, botViews: 0 };
 
 export default function Dashboard() {
   const [data, setData] = useState<LivePayload | null>(null);
+  const [periods, setPeriods] = useState<{ allTime: PeriodTotals; yesterday: PeriodTotals } | null>(null);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [now, setNow] = useState(0); // set after mount: avoids SSR/CSR clock mismatch
   const [newIds, setNewIds] = useState<Set<string>>(new Set());
@@ -47,13 +47,26 @@ export default function Dashboard() {
     }
   }, []);
 
+  const loadPeriods = useCallback(async () => {
+    try {
+      const res = await fetch('/api/periods', { cache: 'no-store' });
+      if (!res.ok) return;
+      const body = (await res.json()) as { periods: { allTime: PeriodTotals; yesterday: PeriodTotals } };
+      setPeriods(body.periods);
+    } catch {
+      // periods are supplementary; keep the last good values
+    }
+  }, []);
+
   useEffect(() => {
     setNow(Date.now());
     load();
+    loadPeriods();
     const poll = setInterval(load, POLL_MS);
+    const pollPeriods = setInterval(loadPeriods, 60_000);
     const tick = setInterval(() => setNow(Date.now()), 1000);
-    return () => { clearInterval(poll); clearInterval(tick); };
-  }, [load]);
+    return () => { clearInterval(poll); clearInterval(pollPeriods); clearInterval(tick); };
+  }, [load, loadPeriods]);
 
   // ---- merge: poll rows (rich) win; stream rows (instant) fill the gap until the
   //      event has been processed and shows up in the poll ----
@@ -126,8 +139,8 @@ export default function Dashboard() {
       </section>
 
       <section className="periods">
-        <PeriodStats title="All time" note="since tracking began" totals={data?.periods.allTime ?? EMPTY_PERIOD} />
-        <PeriodStats title="Yesterday" note="full day, project timezone" totals={data?.periods.yesterday ?? EMPTY_PERIOD} />
+        <PeriodStats title="All time" note="since tracking began" totals={periods?.allTime ?? null} />
+        <PeriodStats title="Yesterday" note="full day, project timezone" totals={periods?.yesterday ?? null} />
       </section>
 
       <section className="row2">

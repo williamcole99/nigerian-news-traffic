@@ -14,6 +14,10 @@ import type {
 const HOST = (process.env.POSTHOG_HOST || 'https://us.posthog.com').replace(/\/$/, '');
 const KEY = process.env.POSTHOG_API_KEY || '';
 const PROJECT = process.env.POSTHOG_PROJECT_ID || '';
+// The PostHog project is shared with other client properties, so every query is
+// scoped to the site this dashboard reports on.
+const SITE_HOST = process.env.POSTHOG_HOST_FILTER || 'www.nigeriannews.org';
+const SITE = `properties.$host = '${SITE_HOST.replace(/'/g, "\\'")}'`;
 
 export function isConfigured(): boolean {
   return KEY.length > 0 && PROJECT.length > 0;
@@ -99,7 +103,7 @@ export async function fetchCounts(): Promise<{ totals: Totals; window: Window5m 
       countIf(event = 'video_finish' AND ${R}),
       count(DISTINCT if(${R}, distinct_id, NULL))
     FROM events
-    WHERE timestamp >= toStartOfDay(now())
+    WHERE timestamp >= toStartOfDay(now()) AND ${SITE}
   `);
   const r = row ?? [];
   return {
@@ -110,7 +114,7 @@ export async function fetchCounts(): Promise<{ totals: Totals; window: Window5m 
 
 const PERIOD_COLUMNS = `
   countIf(event = '$pageview'),
-  count(DISTINCT if(event = '$pageview', distinct_id, NULL)),
+  uniqIf(distinct_id, event = '$pageview'),
   countIf(${CLICK}),
   countIf(${videoExpr()}),
   countIf(event = 'video_finish'),
@@ -128,8 +132,8 @@ function toPeriodTotals(r: Row | undefined): PeriodTotals {
 export async function fetchPeriodTotals(): Promise<{ allTime: PeriodTotals; yesterday: PeriodTotals }> {
   const yesterdayFilter = `timestamp >= toStartOfDay(now()) - INTERVAL 1 DAY AND timestamp < toStartOfDay(now())`;
   const [allRows, yesterdayRows] = await Promise.all([
-    hogql(`SELECT ${PERIOD_COLUMNS} FROM events`, 55_000),
-    hogql(`SELECT ${PERIOD_COLUMNS} FROM events WHERE ${yesterdayFilter}`),
+    hogql(`SELECT ${PERIOD_COLUMNS} FROM events WHERE ${SITE}`, 55_000),
+    hogql(`SELECT ${PERIOD_COLUMNS} FROM events WHERE ${yesterdayFilter} AND ${SITE}`),
   ]);
   return { allTime: toPeriodTotals(allRows[0]), yesterday: toPeriodTotals(yesterdayRows[0]) };
 }
@@ -141,7 +145,7 @@ export async function fetchSeries(): Promise<SeriesPoint[]> {
       countIf(event = '$pageview'),
       countIf(${videoExpr()})
     FROM events
-    WHERE timestamp > now() - INTERVAL 62 MINUTE
+    WHERE timestamp > now() - INTERVAL 62 MINUTE AND ${SITE}
     GROUP BY m
     ORDER BY m ASC
   `);
@@ -159,6 +163,7 @@ export async function fetchCities(): Promise<CityRow[]> {
     FROM events
     WHERE event = '$pageview'
       AND timestamp >= toStartOfDay(now())
+      AND ${SITE}
       AND properties.$geoip_city_name IS NOT NULL
       AND NOT ${BOT_HOGQL}
     GROUP BY properties.$geoip_city_name, properties.$geoip_country_code
@@ -174,6 +179,7 @@ export async function fetchButtons(): Promise<ButtonRow[]> {
     FROM events
     WHERE ${BUTTON}
       AND timestamp >= toStartOfDay(now())
+      AND ${SITE}
       AND ${BUTTON_LABEL} != ''
     GROUP BY label
     ORDER BY count() DESC
@@ -206,6 +212,7 @@ export async function fetchFeed(): Promise<{ feed: FeedItem[]; processedUntil: s
       properties.$device_model
     FROM events
     WHERE timestamp > now() - INTERVAL 10 MINUTE
+      AND ${SITE}
       AND (event = '$pageview' OR ${CLICK} OR ${VIDEO})
     ORDER BY timestamp DESC
     LIMIT ${FEED_ROWS}
@@ -303,7 +310,7 @@ async function through<T>(tier: Tier<T>, ttlMs: number, load: () => Promise<T>):
 
 export async function buildLivePayload(): Promise<LivePayload> {
   let error: string | undefined;
-  const [f, sl, pe] = await Promise.all([
+  const [f, sl] = await Promise.all([
     through(fast, 12_000, async () => {
       const [counts, series, feed] = await Promise.all([fetchCounts(), fetchSeries(), fetchFeed()]);
       return { ...counts, series, feed: feed.feed, processedUntil: feed.processedUntil };
@@ -312,18 +319,13 @@ export async function buildLivePayload(): Promise<LivePayload> {
       const cities = await fetchCities();
       return { cities, buttons: [] as ButtonRow[] };
     }).catch((e: Error) => { error = error ?? e.message; return slow.data; }),
-    through(periods, 10 * 60_000, fetchPeriodTotals)
-      .catch((e: Error) => { error = error ?? e.message; return periods.data; }),
   ]);
-
-  const emptyPeriod: PeriodTotals = { views: 0, visitors: 0, clicks: 0, videos: 0, finished: 0, botViews: 0 };
 
   return {
     mode: 'live',
     generatedAt: new Date().toISOString(),
     source: sourceLabel(),
     totals: f?.totals ?? { views: 0, clicks: 0, videos: 0, finished: 0, buttons: 0, visitors: 0, botViews: 0, botVisitors: 0 },
-    periods: { allTime: pe?.allTime ?? emptyPeriod, yesterday: pe?.yesterday ?? emptyPeriod },
     window: f?.window ?? { views: 0, clicks: 0, videos: 0, finished: 0, active: 0 },
     series: f?.series ?? fillMinutes([]),
     cities: sl?.cities ?? [],
@@ -332,4 +334,17 @@ export async function buildLivePayload(): Promise<LivePayload> {
     processedUntil: f?.processedUntil ?? null,
     error,
   };
+}
+
+/** Lifetime/yesterday totals on their own endpoint, so a slow cold scan never
+ *  delays the live tiles. Cached for 10 minutes per instance. */
+export async function buildPeriodsPayload(): Promise<{ allTime: PeriodTotals; yesterday: PeriodTotals }> {
+  try {
+    return await through(periods, 10 * 60_000, fetchPeriodTotals);
+  } catch {
+    return periods.data ?? {
+      allTime: { views: 0, visitors: 0, clicks: 0, videos: 0, finished: 0, botViews: 0 },
+      yesterday: { views: 0, visitors: 0, clicks: 0, videos: 0, finished: 0, botViews: 0 },
+    };
+  }
 }

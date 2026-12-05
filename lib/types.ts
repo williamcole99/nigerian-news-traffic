@@ -72,7 +72,7 @@ export interface LivePayload {
   generatedAt: string;
   source: string;
   totals: Totals;
-  periods: {
+  periods?: {
     allTime: PeriodTotals;
     yesterday: PeriodTotals;
   };

@@ -40,6 +40,7 @@ Add these for **Production** (and Preview if you want preview deploys to show da
 | `POSTHOG_API_KEY` | the `phx_…` personal API key (ask Fraser, do not commit it) | yes |
 | `POSTHOG_PROJECT_ID` | `786643` | yes |
 | `POSTHOG_HOST` | `https://us.posthog.com` | yes |
+| `POSTHOG_HOST_FILTER` | `www.nigeriannews.org` — the project is shared with other sites, so every query is scoped to this host | yes |
 | `DASHBOARD_PASSWORD` | any password; the client opens `https://<domain>/?key=<password>` once, after that the plain URL works for 30 days on that browser | recommended |
 | `POSTHOG_VIDEO_EVENTS` | leave empty (video plays = `video_play`) | optional |
 | `ALLOW_DEMO` | leave unset. In production, missing PostHog vars show "Not connected", never fake data | optional |
