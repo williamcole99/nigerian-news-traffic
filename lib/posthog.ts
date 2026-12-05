@@ -112,30 +112,36 @@ export async function fetchCounts(): Promise<{ totals: Totals; window: Window5m 
   };
 }
 
-const PERIOD_COLUMNS = `
-  countIf(event = '$pageview'),
-  uniqIf(distinct_id, event = '$pageview'),
-  countIf(${CLICK}),
-  countIf(${videoExpr()}),
-  countIf(event = 'video_finish'),
-  countIf(event = '$pageview' AND ${BOT_HOGQL})
-`;
-
-function toPeriodTotals(r: Row | undefined): PeriodTotals {
-  const row = r ?? [];
-  return { views: n(row[0]), visitors: n(row[1]), clicks: n(row[2]), videos: n(row[3]), finished: n(row[4]), botViews: n(row[5]) };
+function periodColumns(extra = ''): string {
+  return `
+    countIf(event = '$pageview'${extra}),
+    uniqIf(distinct_id, event = '$pageview'${extra}),
+    countIf(${CLICK}${extra}),
+    countIf(${videoExpr()}${extra}),
+    countIf(event = 'video_finish'${extra}),
+    countIf(event = '$pageview' AND ${BOT_HOGQL}${extra})
+  `;
 }
 
-/** Lifetime totals plus yesterday, in the project's timezone. These scan a lot
- *  more data than the live tiles, so they get their own slow cache tier and a
- *  longer timeout. */
+const YESTERDAY = `(timestamp >= toStartOfDay(now()) - INTERVAL 1 DAY AND timestamp < toStartOfDay(now()))`;
+
+function toPeriodTotals(row: Row | undefined, from: number): PeriodTotals {
+  const r = row ?? [];
+  return { views: n(r[from]), visitors: n(r[from + 1]), clicks: n(r[from + 2]), videos: n(r[from + 3]), finished: n(r[from + 4]), botViews: n(r[from + 5]) };
+}
+
+/** Lifetime totals and yesterday's share in ONE scan of the site's events.
+ *  Expensive compared with the live tiles, so the result is cached and served
+ *  on its own endpoint rather than delaying the board. */
 export async function fetchPeriodTotals(): Promise<{ allTime: PeriodTotals; yesterday: PeriodTotals }> {
-  const yesterdayFilter = `timestamp >= toStartOfDay(now()) - INTERVAL 1 DAY AND timestamp < toStartOfDay(now())`;
-  const [allRows, yesterdayRows] = await Promise.all([
-    hogql(`SELECT ${PERIOD_COLUMNS} FROM events WHERE ${SITE}`, 55_000),
-    hogql(`SELECT ${PERIOD_COLUMNS} FROM events WHERE ${yesterdayFilter} AND ${SITE}`),
-  ]);
-  return { allTime: toPeriodTotals(allRows[0]), yesterday: toPeriodTotals(yesterdayRows[0]) };
+  const [row] = await hogql(`
+    SELECT
+      ${periodColumns()},
+      ${periodColumns(` AND ${YESTERDAY}`)}
+    FROM events
+    WHERE ${SITE}
+  `, 55_000);
+  return { allTime: toPeriodTotals(row, 0), yesterday: toPeriodTotals(row, 6) };
 }
 
 export async function fetchSeries(): Promise<SeriesPoint[]> {
