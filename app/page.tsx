@@ -63,7 +63,7 @@ export default function Dashboard() {
     load();
     loadPeriods();
     const poll = setInterval(load, POLL_MS);
-    const pollPeriods = setInterval(loadPeriods, 60_000);
+    const pollPeriods = setInterval(loadPeriods, 10_000);
     const tick = setInterval(() => setNow(Date.now()), 1000);
     return () => { clearInterval(poll); clearInterval(pollPeriods); clearInterval(tick); };
   }, [load, loadPeriods]);

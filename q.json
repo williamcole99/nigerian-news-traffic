@@ -1,0 +1,1 @@
+{"query":{"kind":"HogQLQuery","query":"select countIf(event='$pageview'), countIf(event='$autocapture' and properties.$event_type='click'), countIf(event='video_play') from events"},"refresh":"force_blocking"}
