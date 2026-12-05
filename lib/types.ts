@@ -59,6 +59,14 @@ export interface PeriodTotals {
   botViews: number;
 }
 
+/** All-time/yesterday totals plus today's counts at the moment they were read,
+ *  so the page can keep all-time ticking with live events without re-scanning. */
+export interface PeriodsPayload {
+  allTime: PeriodTotals;
+  yesterday: PeriodTotals;
+  todayAt: PeriodTotals;
+}
+
 export interface Window5m {
   views: number;
   clicks: number;

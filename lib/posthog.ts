@@ -6,6 +6,7 @@ import type {
   FeedKind,
   LivePayload,
   PeriodTotals,
+  PeriodsPayload,
   SeriesPoint,
   Totals,
   Window5m,
@@ -123,24 +124,35 @@ function periodColumns(extra = ''): string {
 }
 
 const YESTERDAY = `(timestamp >= toStartOfDay(now()) - INTERVAL 1 DAY AND timestamp < toStartOfDay(now()))`;
+const TODAY = `(timestamp >= toStartOfDay(now()))`;
 
 function toPeriodTotals(row: Row | undefined, from: number): PeriodTotals {
   const r = row ?? [];
   return { views: n(r[from]), visitors: n(r[from + 1]), clicks: n(r[from + 2]), videos: n(r[from + 3]), finished: n(r[from + 4]), botViews: n(r[from + 5]) };
 }
 
-/** Lifetime totals and yesterday's share in ONE scan of the site's events.
- *  Expensive compared with the live tiles, so the result is cached and served
- *  on its own endpoint rather than delaying the board. */
-export async function fetchPeriodTotals(): Promise<{ allTime: PeriodTotals; yesterday: PeriodTotals }> {
+function emptyPeriod(): PeriodTotals {
+  return { views: 0, visitors: 0, clicks: 0, videos: 0, finished: 0, botViews: 0 };
+}
+
+/** Lifetime, yesterday and today-at-snapshot totals in ONE scan. The page adds
+ *  the live delta since `todayAt` to `allTime`, so the total ticks with traffic
+ *  without re-scanning history. Expensive, so cached and served on its own
+ *  endpoint rather than delaying the board. */
+export async function fetchPeriodTotals(): Promise<PeriodsPayload> {
   const [row] = await hogql(`
     SELECT
       ${periodColumns()},
-      ${periodColumns(` AND ${YESTERDAY}`)}
+      ${periodColumns(` AND ${YESTERDAY}`)},
+      ${periodColumns(` AND ${TODAY}`)}
     FROM events
     WHERE ${SITE}
   `, 55_000);
-  return { allTime: toPeriodTotals(row, 0), yesterday: toPeriodTotals(row, 6) };
+  return {
+    allTime: toPeriodTotals(row, 0),
+    yesterday: toPeriodTotals(row, 6),
+    todayAt: toPeriodTotals(row, 12),
+  };
 }
 
 export async function fetchSeries(): Promise<SeriesPoint[]> {
@@ -301,7 +313,7 @@ interface Tier<T> { at: number; data: T | null; inflight: Promise<T> | null }
 const fast: Tier<{ totals: Totals; window: Window5m; series: SeriesPoint[]; feed: FeedItem[]; processedUntil: string | null }> = { at: 0, data: null, inflight: null };
 const slow: Tier<{ cities: CityRow[]; buttons: ButtonRow[] }> = { at: 0, data: null, inflight: null };
 // Lifetime/yesterday aggregates: expensive, but they change slowly.
-const periods: Tier<{ allTime: PeriodTotals; yesterday: PeriodTotals }> = { at: 0, data: null, inflight: null };
+const periods: Tier<PeriodsPayload> = { at: 0, data: null, inflight: null };
 
 async function through<T>(tier: Tier<T>, ttlMs: number, load: () => Promise<T>): Promise<T> {
   const age = Date.now() - tier.at;
@@ -343,13 +355,10 @@ export async function buildLivePayload(): Promise<LivePayload> {
 
 /** Lifetime/yesterday totals on their own endpoint, so a slow cold scan never
  *  delays the live tiles. Cached for 10 minutes per instance. */
-export async function buildPeriodsPayload(): Promise<{ allTime: PeriodTotals; yesterday: PeriodTotals }> {
+export async function buildPeriodsPayload(): Promise<PeriodsPayload> {
   try {
     return await through(periods, 10 * 60_000, fetchPeriodTotals);
   } catch {
-    return periods.data ?? {
-      allTime: { views: 0, visitors: 0, clicks: 0, videos: 0, finished: 0, botViews: 0 },
-      yesterday: { views: 0, visitors: 0, clicks: 0, videos: 0, finished: 0, botViews: 0 },
-    };
+    return periods.data ?? { allTime: emptyPeriod(), yesterday: emptyPeriod(), todayAt: emptyPeriod() };
   }
 }

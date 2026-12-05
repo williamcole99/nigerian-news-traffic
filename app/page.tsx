@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { FeedItem, LivePayload, PeriodTotals } from '@/lib/types';
+import type { FeedItem, LivePayload, PeriodTotals, PeriodsPayload } from '@/lib/types';
 import { flag, fmt, pct } from '@/lib/format';
 import { StatTile } from '@/components/StatTile';
 import { TrendChart } from '@/components/TrendChart';
@@ -15,7 +15,7 @@ const EXTRA_WINDOW_MS = 10 * 60 * 1000; // stream events older than this are dro
 
 export default function Dashboard() {
   const [data, setData] = useState<LivePayload | null>(null);
-  const [periods, setPeriods] = useState<{ allTime: PeriodTotals; yesterday: PeriodTotals } | null>(null);
+  const [periods, setPeriods] = useState<PeriodsPayload | null>(null);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [now, setNow] = useState(0); // set after mount: avoids SSR/CSR clock mismatch
   const [newIds, setNewIds] = useState<Set<string>>(new Set());
@@ -51,7 +51,7 @@ export default function Dashboard() {
     try {
       const res = await fetch('/api/periods', { cache: 'no-store' });
       if (!res.ok) return;
-      const body = (await res.json()) as { periods: { allTime: PeriodTotals; yesterday: PeriodTotals } };
+      const body = (await res.json()) as { periods: PeriodsPayload };
       setPeriods(body.periods);
     } catch {
       // periods are supplementary; keep the last good values
@@ -98,6 +98,23 @@ export default function Dashboard() {
   const t = data?.totals;
   const w = data?.window;
   const x = merged.extra;
+  // All-time = cached lifetime totals + traffic that arrived after the snapshot.
+  // The streak between today and the snapshot keeps the total ticking live.
+  const allTime: PeriodTotals | null = (() => {
+    if (!periods) return null;
+    if (!t) return periods.allTime;
+    const since = (snapshot: number, now: number) => Math.max(0, now - snapshot);
+    return {
+      views: periods.allTime.views + since(periods.todayAt.views, t.views + x.views),
+      // Distinct visitors are not additive across days; keep the exact snapshot
+      // value and let the next periods refresh move it, so nobody is counted twice.
+      visitors: periods.allTime.visitors,
+      clicks: periods.allTime.clicks + since(periods.todayAt.clicks, t.clicks + x.clicks),
+      videos: periods.allTime.videos + since(periods.todayAt.videos, t.videos + x.videos),
+      finished: periods.allTime.finished + since(periods.todayAt.finished, t.finished + x.finished),
+      botViews: periods.allTime.botViews + since(periods.todayAt.botViews, t.botViews),
+    };
+  })();
   const connected = data?.mode === 'live' && !data.error && !fetchError;
   const notConfigured = data?.mode === 'live' && data.error?.startsWith('NOT_CONFIGURED');
   const streamOn = stream.status === 'live' || stream.status === 'demo';
@@ -139,7 +156,7 @@ export default function Dashboard() {
       </section>
 
       <section className="periods">
-        <PeriodStats title="All time" note="since tracking began" totals={periods?.allTime ?? null} />
+        <PeriodStats title="All time" note="since tracking began" totals={allTime} />
         <PeriodStats title="Yesterday" note="full day, project timezone" totals={periods?.yesterday ?? null} />
       </section>
 
