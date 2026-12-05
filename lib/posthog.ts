@@ -14,10 +14,9 @@ import type {
 const HOST = (process.env.POSTHOG_HOST || 'https://us.posthog.com').replace(/\/$/, '');
 const KEY = process.env.POSTHOG_API_KEY || '';
 const PROJECT = process.env.POSTHOG_PROJECT_ID || '';
-// The PostHog project is shared with other client properties, so every query is
-// scoped to the site this dashboard reports on.
-const SITE_HOST = process.env.POSTHOG_HOST_FILTER || 'www.nigeriannews.org';
-const SITE = `properties.$host = '${SITE_HOST.replace(/'/g, "\\'")}'`;
+// Optional host scope. Empty = every property in the PostHog project.
+const SITE_HOST = process.env.POSTHOG_HOST_FILTER || '';
+const SITE = SITE_HOST ? `properties.$host = '${SITE_HOST.replace(/'/g, "\\'")}'` : '1 = 1';
 
 export function isConfigured(): boolean {
   return KEY.length > 0 && PROJECT.length > 0;
