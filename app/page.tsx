@@ -1,16 +1,18 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { FeedItem, LivePayload } from '@/lib/types';
+import type { FeedItem, LivePayload, PeriodTotals } from '@/lib/types';
 import { flag, fmt, pct } from '@/lib/format';
 import { StatTile } from '@/components/StatTile';
 import { TrendChart } from '@/components/TrendChart';
 import { BarList } from '@/components/BarList';
 import { LiveFeed } from '@/components/LiveFeed';
 import { Ticker } from '@/components/Ticker';
+import { PeriodStats } from '@/components/PeriodStats';
 import { useLiveStream } from '@/components/useLiveStream';
 
 const POLL_MS = 5000;
 const EXTRA_WINDOW_MS = 10 * 60 * 1000; // stream events older than this are dropped
+const EMPTY_PERIOD: PeriodTotals = { views: 0, visitors: 0, clicks: 0, videos: 0, finished: 0, botViews: 0 };
 
 export default function Dashboard() {
   const [data, setData] = useState<LivePayload | null>(null);
@@ -121,6 +123,11 @@ export default function Dashboard() {
         <StatTile label="Video plays" value={(t?.videos ?? 0) + x.videos} accent="var(--video)" sub="today" chip={{ text: `+${(w?.videos ?? 0) + x.videos} / 5m`, tone: 'neutral' }} />
         <StatTile label="Videos finished" value={(t?.finished ?? 0) + x.finished} accent="var(--video)" sub="watched to the end" chip={{ text: `+${(w?.finished ?? 0) + x.finished} / 5m`, tone: 'neutral' }} />
         <StatTile label="Bots" value={t?.botViews ?? 0} accent="var(--bot)" sub={`of ${fmt((t?.views ?? 0) + x.views)} views`} chip={{ text: `${pct(t?.botViews ?? 0, (t?.views ?? 0) + x.views)}%`, tone: 'bot' }} />
+      </section>
+
+      <section className="periods">
+        <PeriodStats title="All time" note="since tracking began" totals={data?.periods.allTime ?? EMPTY_PERIOD} />
+        <PeriodStats title="Yesterday" note="full day, project timezone" totals={data?.periods.yesterday ?? EMPTY_PERIOD} />
       </section>
 
       <section className="row2">

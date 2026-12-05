@@ -164,3 +164,9 @@
 :root[data-theme="brand"] .login-input { border-radius: 0; background: rgba(0, 0, 0, 0.35); border-color: rgba(255, 255, 255, 0.3); }
 :root[data-theme="brand"] .login-input:focus { border-color: #fff; box-shadow: none; }
 :root[data-theme="brand"] .login-btn { border-radius: 0; background: var(--signal); border-color: var(--signal); color: #fff; font-family: var(--mono); }
+
+/* period summaries */
+:root[data-theme="brand"] .period-stat { border-radius: 0; background: rgba(255, 255, 255, 0.04); }
+:root[data-theme="brand"] .period-label, :root[data-theme="brand"] .period-foot { font-family: var(--mono); }
+:root[data-theme="brand"] .period-value { font-family: var(--display); font-weight: 800; font-size: 34px; }
+:root[data-theme="brand"] .period .panel-h h2 { color: #fff; }

@@ -20,6 +20,10 @@ export async function GET() {
     payload = {
       mode: 'live', generatedAt: new Date().toISOString(), source: 'PostHog not configured',
       totals: { views: 0, clicks: 0, videos: 0, finished: 0, buttons: 0, visitors: 0, botViews: 0, botVisitors: 0 },
+      periods: {
+        allTime: { views: 0, visitors: 0, clicks: 0, videos: 0, finished: 0, botViews: 0 },
+        yesterday: { views: 0, visitors: 0, clicks: 0, videos: 0, finished: 0, botViews: 0 },
+      },
       window: { views: 0, clicks: 0, videos: 0, finished: 0, active: 0 }, series: [], cities: [], buttons: [], feed: [], processedUntil: null,
       error: 'NOT_CONFIGURED: set POSTHOG_API_KEY, POSTHOG_PROJECT_ID and POSTHOG_HOST',
     };

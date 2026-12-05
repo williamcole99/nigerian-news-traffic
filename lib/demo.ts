@@ -194,20 +194,32 @@ export function buildDemoPayload(): LivePayload {
   const feed = sorted.slice(0, 80).map(({ visitor: _v, ...rest }) => rest);
   const processedUntil = sorted[0]?.ts ?? null;
 
+  const total = {
+    views: baseViews + views.length,
+    clicks: baseClicks + clicks.length,
+    videos: baseVideos + today.filter((e) => e.event === 'video_play').length,
+    finished: baseFinished + today.filter((e) => e.event === 'video_finish').length,
+    buttons: baseButtons + today.filter((e) => e.kind === 'button').length,
+    visitors: baseVisitors + visitors,
+    botViews: baseBotViews + views.filter((e) => e.bot).length,
+    botVisitors: baseBotVisitors + botVisitors,
+  };
+  const scale = (x: number, k: number) => Math.round(x * k);
+  const yesterday = {
+    views: scale(total.views, 0.82), visitors: scale(total.visitors, 0.8), clicks: scale(total.clicks, 0.76),
+    videos: scale(total.videos, 0.88), finished: scale(total.finished, 0.7), botViews: scale(total.botViews, 0.9),
+  };
+  const allTime = {
+    views: scale(total.views, 14), visitors: scale(total.visitors, 11), clicks: scale(total.clicks, 13),
+    videos: scale(total.videos, 12), finished: scale(total.finished, 10), botViews: scale(total.botViews, 15),
+  };
+
   return {
     mode: 'demo',
     generatedAt: new Date(now).toISOString(),
     source: 'synthetic traffic — add POSTHOG_API_KEY to go live',
-    totals: {
-      views: baseViews + views.length,
-      clicks: baseClicks + clicks.length,
-      videos: baseVideos + today.filter((e) => e.event === 'video_play').length,
-      finished: baseFinished + today.filter((e) => e.event === 'video_finish').length,
-      buttons: baseButtons + today.filter((e) => e.kind === 'button').length,
-      visitors: baseVisitors + visitors,
-      botViews: baseBotViews + views.filter((e) => e.bot).length,
-      botVisitors: baseBotVisitors + botVisitors,
-    },
+    totals: total,
+    periods: { allTime, yesterday },
     window: {
       views: recent.filter((e) => e.kind === 'view').length,
       clicks: recent.filter((e) => e.kind === 'click' || e.kind === 'button').length,

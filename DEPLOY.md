@@ -60,10 +60,11 @@ and point its CNAME at `cname.vercel-dns.com`, or use the `*.vercel.app` URL.
 
 ## Notes for the dev
 
-- PostHog rate limit is 1,200 queries/hour per key. The server caches (8 s fast tier,
-  45 s aggregates) so one deployment stays near ~660/hour regardless of how many
-  people have the page open. Do not lower the TTLs in `lib/posthog.ts`.
-- All numbers are HogQL queries in `lib/posthog.ts`; metric definitions are in `README.md`.
+- PostHog rate limit is 1,200 queries/hour per key. The server caches (12 s fast tier,
+  60 s aggregates, 10 min all-time/yesterday totals) so one deployment stays near
+  ~970/hour regardless of how many people have the page open. Do not lower the TTLs
+  in `lib/posthog.ts`.
+- All numbers are HogQL queries in `lib/posthog.ts`.
 - "Today" is midnight UTC (the PostHog project timezone).
 - `middleware.ts` is the password gate. Remove `DASHBOARD_PASSWORD` to make the page public.
 - The stream relay keeps one upstream connection to `live.us.posthog.com` per

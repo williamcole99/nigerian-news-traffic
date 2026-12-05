@@ -49,6 +49,16 @@ export interface Totals {
   botVisitors: number;
 }
 
+/** Aggregates for a calendar period (all time or yesterday). */
+export interface PeriodTotals {
+  views: number;
+  visitors: number;
+  clicks: number;
+  videos: number;
+  finished: number;
+  botViews: number;
+}
+
 export interface Window5m {
   views: number;
   clicks: number;
@@ -62,6 +72,10 @@ export interface LivePayload {
   generatedAt: string;
   source: string;
   totals: Totals;
+  periods: {
+    allTime: PeriodTotals;
+    yesterday: PeriodTotals;
+  };
   window: Window5m;
   series: SeriesPoint[];
   cities: CityRow[];
