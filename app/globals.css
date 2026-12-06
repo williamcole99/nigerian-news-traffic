@@ -210,7 +210,7 @@ body {
 
 /* period summaries (all time / yesterday) */
 .periods { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.period-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.period-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .period-stat { position: relative; overflow: hidden; padding: 12px 14px; border: 1px solid var(--panel-border); border-radius: var(--radius); background: rgba(120, 140, 190, 0.05); }
 .period-stat::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--stat-accent); box-shadow: 0 0 14px var(--stat-accent); }
 .period-label { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-2); }
