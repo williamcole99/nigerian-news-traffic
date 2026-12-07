@@ -11,7 +11,6 @@ interface Props {
 export function PeriodStats({ title, note, totals }: Props) {
   const items = [
     { label: 'Page views', value: totals?.views, accent: 'var(--views)' },
-    { label: 'Clicks', value: totals?.clicks, accent: 'var(--clicks)' },
     { label: 'Video plays', value: totals?.videos, accent: 'var(--video)' },
   ];
   return (

@@ -156,8 +156,8 @@ export default function Dashboard() {
       </section>
 
       <section className="periods">
-        <PeriodStats title="All time" note="since tracking began" totals={allTime} />
         <PeriodStats title="Yesterday" note="full day, project timezone" totals={periods?.yesterday ?? null} />
+        <PeriodStats title="All time" note="since tracking began" totals={allTime} />
       </section>
 
       <section className="row2">
